@@ -1,0 +1,474 @@
+1. Как выможете описать процесс распространения событийв JavaScript (Event Propagation)? Расскажите о его основных фазах. Какие есть способы применения знаний о фазах рааспространения событий на практике?
+
+Event Propagation в JavaScript — это механизм, который определяет, как события распространяются по DOM-дереву. Проще говоря, когда происходит событие (например, клик), оно не просто возникает на целевом элементе — оно проходит через весь путь от корня документа до целевого элемента и обратно.
+
+Основные фазы распространения событий:
+
+1)Фаза погружения (Capture Phase)
+Событие движется сверху вниз: от самого внешнего элемента (window) до целевого элемента, на котором произошло событие.
+2)Фаза цели (Target Phase)
+Событие достигает целевого элемента — того, на котором оно было вызвано.
+3)Фаза всплытия (Bubble Phase)
+Событие движется снизу вверх: от целевого элемента обратно к window.
+
+На практике:
+
+ - Делегирование событий
+Вместо того чтобы вешать обработчики на каждую кнопку в списке, можно повесить один обработчик на родительский элемент и определять, по какому именно дочернему элементу был сделан клик. Экономит память и упрощает код.
+
+document.getElementById('list').addEventListener('click', function(e) {
+  if (e.target.classList.contains('item')) {
+    console.log('Клик по элементу списка');
+  }
+});
+
+ - Остановка распространения
+Если нужно, чтобы событие не всплывало дальше (например, чтобы не сработали обработчики на родителях), используется e.stopPropagation().
+
+ - Перехват на фазе погружения
+Можно перехватить событие ещё на фазе погружения, если указать третьим параметром true в addEventListener:
+
+element.addEventListener('click', handler, true); true = capture phase
+
+ - Предотвращение действия по умолчанию
+Например, отмена отправки формы или перехода по ссылке с помощью e.preventDefault().
+
+2. Расскажите, что такое Promise в JavaScript, как он работает, какие основные состояния у него бывают? Каким еще способом можно обработать асинхронный код? Какую роль в асинхронности играет событийный цикл (Event Loop)?
+
+Promise в JavaScript — это объект, который представляет результат асинхронной операции. Он как бы "обещание" того, что у нас будет результат — либо успешный, либо ошибка.
+
+Как работает Promise:
+
+Promise может находиться в одном из трёх состояний:
+
+1)Pending (ожидание) — начальное состояние, когда операция ещё не завершена.
+2)Fulfilled (выполнено) — операция завершилась успешно, есть результат.
+3)Rejected (отклонено) — операция завершилась с ошибкой.
+
+Пример работы:
+
+const myPromise = new Promise((resolve, reject) => {
+   Асинхронная операция, например запрос к серверу
+  setTimeout(() => {
+    const success = true;
+    if (success) {
+      resolve('Данные получены!');  Переходим в fulfilled
+    } else {
+      reject('Ошибка загрузки');  Переходим в rejected
+    }
+  }, 1000);
+});
+
+myPromise
+  .then(data => console.log(data)) Выполнится при успехе
+  .catch(error => console.error(error)); Выполнится при ошибке
+
+Ещё способы обработки асинхронного кода:
+
+1)Callback-функции (достаточно старый способ):
+
+function fetchData(callback) {
+  setTimeout(() => {
+    callback('Данные получены');
+  }, 1000);
+}
+
+fetchData(data => console.log(data));
+
+
+2)Async/await (современный синтаксис):
+
+async function getData() {
+  try {
+    const data = await myPromise;
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+
+Роль Event Loop в асинхронности:
+
+Event Loop — это механизм, который позволяет JavaScript работать асинхронно, несмотря на то что он однопоточный.
+
+Как это происходит:
+
+ - Синхронный код выполняется сразу
+ - Асинхронные операции (setTimeout, запросы к серверу) отправляются в "очередь задач"
+ - Когда call stack (стек вызовов) пуст, Event Loop берёт задачи из очереди и выполняет их
+ - Приоритет: микрозадачи (Promise) > макрозадачи (setTimeout)
+
+ Пример:
+
+console.log('1');  Синхронно
+
+setTimeout(() => {
+  console.log('2');  Макрозадача
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log('3');  Микрозадача
+});
+
+console.log('4'); Синхронно
+
+ Вывод: 1, 4, 3, 2
+
+
+3. Что такое ООП, и какие его ключевые принципы вы могли бы описать? При объяснении приводите примеры. Максимально подробно расскажите о том, как ООП реализовано в JavaScript.
+
+ООП (Объектно-Ориентированное Программирование) — это подход, где программа строится из объектов, которые взаимодействуют друг с другом. Каждый объект содержит данные (свойства) и методы для работы с ними.
+
+Ключевые принципы ООП:
+1. Инкапсуляция — сокрытие внутренней реализации
+
+class BankAccount {
+  #balance = 0; Приватное поле
+
+  deposit(amount) {
+    if (amount > 0) this.#balance += amount;
+  }
+
+  withdraw(amount) {
+    if (amount > 0 && amount <= this.#balance) {
+      this.#balance -= amount;
+      return amount;
+    }
+    return 0;
+  }
+
+  getBalance() {
+    return this.#balance;
+  }
+}
+
+const account = new BankAccount();
+account.deposit(1000);
+account.withdraw(500);
+console.log(account.getBalance());  500
+account.#balance Ошибка - доступ запрещен
+
+2. Наследование — расширение функциональности
+
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+  speak() {
+    console.log(`${this.name} издает звук`);
+  }
+}
+
+class Dog extends Animal {
+  constructor(name, breed) {
+    super(name); Вызов родительского конструктора
+    this.breed = breed;
+  }
+
+  speak() {  Переопределение метода
+    console.log(`${this.name} лает: Гав-гав!`);
+  }
+
+  fetch() {  Новый метод
+    console.log(`${this.name} приносит палку`);
+  }
+}
+
+const dog = new Dog('Бобик', 'Овчарка');
+dog.speak();  Бобик лает: Гав-гав!
+dog.fetch();  Бобик приносит палку
+
+3. Полиморфизм — разные реализации методов
+
+class Cat extends Animal {
+  speak() {
+    console.log(`${this.name} мяукает: Мяу!`);
+  }
+}
+
+class Bird extends Animal {
+  speak() {
+    console.log(`${this.name} чирикает: Чик-чирик!`);
+  }
+}
+
+ Один интерфейс - разные реализации
+const animals = [
+  new Dog('Шарик'),
+  new Cat('Мурка'),
+  new Bird('Кеша')
+];
+
+animals.forEach(animal => animal.speak());
+ Шарик лает: Гав-гав!
+ Мурка мяукает: Мяу!
+ Кеша чирикает: Чик-чирик!
+
+4. Абстракция — работа на уровне интерфейсов
+
+class Shape {
+  area() {
+    throw new Error('Метод area должен быть реализован');
+  }
+  perimeter() {
+    throw new Error('Метод perimeter должен быть реализован');
+  }
+}
+
+class Circle extends Shape {
+  constructor(radius) {
+    super();
+    this.radius = radius;
+  }
+
+  area() {
+    return Math.PI * this.radius ** 2;
+  }
+
+  perimeter() {
+    return 2 * Math.PI * this.radius;
+  }
+}
+
+class Rectangle extends Shape {
+  constructor(width, height) {
+    super();
+    this.width = width;
+    this.height = height;
+  }
+
+  area() {
+    return this.width * this.height;
+  }
+
+  perimeter() {
+    return 2 * (this.width + this.height);
+  }
+}
+
+Реализация ООП в JavaScript:
+
+1. Прототипное наследование (основа)
+
+ Конструктор
+function Person(name, age) {
+  this.name = name;
+  this.age = age;
+}
+
+ Методы в прототипе
+Person.prototype.greet = function() {
+  console.log(`Привет, я ${this.name}, мне ${this.age} лет`);
+};
+
+Person.prototype.haveBirthday = function() {
+  this.age++;
+  console.log(`С днем рождения! Теперь мне ${this.age} лет`);
+};
+
+ Создание объекта
+const person = new Person('Иван', 30);
+person.greet();  Привет, я Иван, мне 30 лет
+person.haveBirthday();  С днем рождения! Теперь мне 31 лет
+
+2. Классы (ES6+ синтаксический сахар)
+
+class Person {
+  constructor(name, age) {
+    this.name = name;
+    this.age = age;
+  }
+
+  Метод экземпляра
+  greet() {
+    console.log(`Привет, я ${this.name}, мне ${this.age} лет`);
+  }
+
+  Статический метод
+  static compareAges(person1, person2) {
+    return person1.age - person2.age;
+  }
+
+  Геттер
+  get isAdult() {
+    return this.age >= 18;
+  }
+
+  Сеттер
+  set nickname(value) {
+    this._nickname = value;
+  }
+}
+
+class Employee extends Person {
+  constructor(name, age, position) {
+    super(name, age); Вызов родительского конструктора
+    this.position = position;
+  }
+
+  work() {
+    console.log(`${this.name} работает на должности ${this.position}`);
+  }
+}
+
+ Применение
+const emp = new Employee('Мария', 25, 'Разработчик');
+emp.greet();  Привет, я Мария, мне 25 лет
+emp.work();  Мария работает на должности Разработчик
+console.log(emp.isAdult);  true
+
+3. Приватные поля и методы (ES2022)
+
+class User {
+  #password; Приватное поле
+  #loginAttempts = 0;
+
+  constructor(username, password) {
+    this.username = username;
+    this.#password = password;
+  }
+
+   Приватный метод
+  #validatePassword(inputPassword) {
+    return inputPassword === this.#password;
+  }
+
+  login(inputPassword) {
+    if (this.#validatePassword(inputPassword)) {
+      this.#loginAttempts = 0;
+      return true;
+    }
+    this.#loginAttempts++;
+    return false;
+  }
+
+  get loginAttempts() {
+    return this.#loginAttempts;
+  }
+}
+
+const user = new User('admin', 'secret123');
+user.login('wrong');  false
+console.log(user.loginAttempts);  1
+ user.#password Ошибка - приватное поле
+
+4. Композиция вместо наследования
+
+ Миксины
+const CanSpeak = {
+  speak() {
+    console.log(`${this.name} говорит`);
+  }
+};
+
+const CanWalk = {
+  walk() {
+    console.log(`${this.name} идет`);
+  }
+};
+
+class Human {
+  constructor(name) {
+    this.name = name;
+  }
+}
+
+ Примешивание functionality
+Object.assign(Human.prototype, CanSpeak, CanWalk);
+
+const person = new Human('Иван');
+person.speak(); Иван говорит
+person.walk(); Иван идет
+
+5. Цепочка прототипов
+
+class Animal {}
+class Mammal extends Animal {}
+class Dog extends Mammal {}
+
+const dog = new Dog();
+
+ Цепочка прототипов:
+ dog → Dog.prototype → Mammal.prototype → Animal.prototype → Object.prototype → null
+
+console.log(dog instanceof Dog);  true
+console.log(dog instanceof Mammal);  true
+console.log(dog instanceof Animal);  true
+console.log(dog instanceof Object);  true
+
+Особенности ООП в JavaScript:
+
+ - Прототипная модель — объекты наследуют непосредственно от других объектов
+ - Динамичность — можно добавлять/изменять методы и свойства во время выполнения
+ - Гибкость — несколько способов создания объектов (классы, конструкторы, фабрики)
+ - Множественное наследование через миксины (в отличие от многих языков с одиночным наследованием)
+
+4. Опишите максимально детально, как браузер обрабатывает URL, начиная с момента его ввода в адресную строку и заканчивая отображением страницы. Какие технологии позволяют ускорить процесс? Какие проблемы (безопастность, междоменное взаимодействие) могут возникать в процессе?
+
+1. Парсинг URL и извлечение компонентов:
+Браузер разбирает введённую строку на составляющие: схему (протокол, например, https), хост (example.com), порт (по умолчанию 443 для HTTPS), путь (/page) и параметры запроса (?id=1).
+Если введён не полный URL, браузер может добавить протокол или выполнить поиск через поисковую систему.
+
+2. Проверка кешей (DNS и Resource):
+DNS-кеш: Браузер проверяет свой кеш и кеш операционной системы на наличие IP-адреса для данного домена.
+Кеш ресурсов: Проверяется, есть ли в кеше браузера валидная копия главной страницы (и других ресурсов) с учётом заголовков кеширования.
+
+3. DNS-резолвинг (если IP не найден в кеше):
+Запрос отправляется конфигурированному DNS-резолверу (обычно провайдера).
+Резолвер выполняет рекурсивный запрос через иерархию DNS-серверов (корневые, TLD, авторитативные), чтобы найти IP-адрес, соответствующий доменному имени.
+
+4. Установка соединения с сервером (Transport Layer):
+TCP Handshake: Браузер инициирует трёхстороннее рукопожатие (SYN, SYN-ACK, ACK) с найденным IP-адресом на нужном порту, чтобы установить надёжное TCP-соединение.
+TLS Handshake (для HTTPS): Если используется HTTPS, поверх TCP происходит TLS-рукопожатие. Клиент и сервер:
+Договариваются о версии TLS и шифрах.
+Сервер аутентифицируется, предъявляя SSL-сертификат (браузер проверяет его валидность и цепочку доверия до Центра сертификации - CA).
+Генерируют общие сессионные ключи для симметричного шифрования трафика.
+
+5. Отправка HTTP-запроса:
+После установки безопасного соединения браузер формирует и отправляет HTTP-запрос (например, GET /page HTTP/2).
+Запрос включает заголовки (Host, User-Agent, Cookies, Accept-* и другие).
+
+6. Обработка запроса сервером и формирование ответа:
+Сервер (веб-сервер, бэкенд-приложение) обрабатывает запрос: читает путь, параметры, заголовки, куки.
+Сервер генерирует HTTP-ответ: статус (например, 200 OK), заголовки (Content-Type, Cache-Control, Set-Cookie и др.) и тело ответа (чаще всего HTML-документ).
+
+7. Обработка ответа браузером и рендеринг:
+
+ - Браузер анализирует ответ:
+Если это перенаправление (код 3xx), процесс начинается заново для нового URL.
+По заголовку Content-Type браузер понимает, как обрабатывать данные (например, как HTML).
+
+ - Начало рендеринга:
+Парсинг HTML: Построение DOM-дерева (Document Object Model) из полученного HTML.
+Парсинг CSS: Построение CSSOM-дерева (CSS Object Model) из загруженных и встроенных стилей.
+JavaScript: Выполнение JS (может блокировать парсинг HTML, если встретится без атрибутов async/defer).
+Построение Render Tree: Объединение DOM и CSSOM в дерево рендеринга (только видимые элементы).
+Layout (Reflow): Расчёт точного положения и размеров каждого элемента в окне браузера.
+Paint (Отрисовка): Преобразование дерева рендеринга в пиксели на экране.
+Браузер продолжает асинхронно загружать дополнительные ресурсы (изображения, шрифты, скрипты) и может повторять этапы Layout/Paint при их получении.
+
+  Технологии для ускорения процесса:
+
+ - Кеширование: DNS-кеш, кеш браузера (HTTP-кеширование с помощью заголовков Cache-Control, ETag), CDN (доставка контента с ближайшего к пользователю сервера).
+ - Предзагрузка: <link rel="dns-prefetch">, <link rel="preconnect">, <link rel="preload">, <link rel="prerender">.
+ - Современные протоколы: HTTP/2 (мультиплексирование запросов, сжатие заголовков HPACK, приоритизация) и QUIC/HTTP/3 (уменьшение задержек, независимость от потерь пакетов в UDP).
+ - Сжатие данных: Gzip, Brotli на лету для текстовых ресурсов.
+
+Ключевые проблемы:
+
+ - Безопасность:
+
+Атака "человек посередине" (MitM): Перехват и подмена трафика между клиентом и сервером. Решение: HTTPS (шифрование и аутентификация сервера через TLS).
+Уязвимости на стороне клиента: Межсайтовый скриптинг (XSS) — выполнение вредоносного кода на странице. Решение: Валидация и санитизация ввода, CSP (Content Security Policy).
+Подделка межсайтовых запросов (CSRF): Принуждение пользователя выполнить нежелательное действие на сайте, где он аутентифицирован. Решение: CSRF-токены, проверка заголовка Origin/Referer.
+Уязвимости на стороне сервера: SQL-инъекции, RCE и др. Решение: Безопасное программирование, валидация input/output.
+
+ - Междоменное взаимодействие (CORS - Cross-Origin Resource Sharing):
+
+Проблема: Политика одинакового источника (Same-Origin Policy) по умолчанию запрещает браузеру делать AJAX-запросы к другому домену.
+Решение: Сервер должен явно разрешить такие запросы, возвращая специальные заголовки CORS (напр., Access-Control-Allow-Origin: *). Для "непростых" запросов (например, с кастомными заголовками) используется предварительный запрос (preflight request OPTIONS).
+
+
+
+
